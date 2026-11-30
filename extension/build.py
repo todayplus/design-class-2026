@@ -1,0 +1,56 @@
+"""확장앱 빌드 — 웹앱 index.html 의 DATA 를 뽑아 data.js 로 만들고,
+크롬용·웨일용 manifest 를 각각 붙여 dist/*.zip 으로 묶는다.
+사용: python3 build.py   (extension 폴더에서)"""
+import json, os, re, shutil, zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC, DIST = os.path.join(HERE, 'src'), os.path.join(HERE, 'dist')
+VERSION = '1.0.0'
+
+# 1) 데이터 — 웹앱과 같은 원본에서
+html = open(os.path.join(HERE, '..', 'index.html'), encoding='utf-8').read()
+m = re.search(r'^const DATA=(\[.*\]);?\s*$', html, re.M)
+data = json.loads(m.group(1))
+n = sum(len(g['items']) for c in data for g in c['groups'])
+open(os.path.join(SRC, 'data.js'), 'w', encoding='utf-8').write(
+    '/* 특허청 고시 제2025-8호 디자인 물품류별 물품목록(2026) — build.py 가 웹앱 index.html 에서 생성 */\n'
+    'var DATA=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
+
+ICONS = {s: f'icons/{s}.png' for s in ('16', '32', '48', '128')}
+BASE = {
+    'manifest_version': 3,
+    'name': '디자인 물품분류 검색 2026',
+    'short_name': '물품분류 2026',
+    'version': VERSION,
+    'description': '디자인 물품류별 물품목록(2026) 9,031개 물품의 류·군을 검색식(+ * ! 괄호)으로 바로 찾고 류·군을 복사합니다.',
+    'icons': ICONS,
+    'background': {'service_worker': 'bg.js'},
+    'omnibox': {'keyword': 'dc'},
+    'homepage_url': 'https://todayplus.github.io/design-class-2026/',
+    'permissions': ['contextMenus', 'storage', 'clipboardWrite'],
+}
+
+chrome = dict(BASE)
+chrome['permissions'] = BASE['permissions'] + ['sidePanel']
+chrome['action'] = {'default_popup': 'search.html?mode=popup', 'default_title': '디자인 물품분류 검색 (Alt+Shift+D)',
+                    'default_icon': {k: ICONS[k] for k in ('16', '32')}}
+chrome['side_panel'] = {'default_path': 'search.html?mode=panel'}
+chrome['commands'] = {'_execute_action': {'suggested_key': {'default': 'Alt+Shift+D'}, 'description': '검색 창 열기'}}
+
+# 웨일: 사이드바 확장앱은 툴바 버튼(action)과 함께 쓸 수 없음 → sidebar_action 만
+whale = dict(BASE)
+whale['sidebar_action'] = {'default_page': 'search.html?mode=panel', 'default_title': '디자인 물품분류 검색',
+                           'default_icon': {k: ICONS[k] for k in ('16', '32')}}
+
+os.makedirs(DIST, exist_ok=True)
+FILES = ['search.html', 'search.css', 'search.js', 'query.js', 'bg.js', 'data.js'] + list(ICONS.values())
+for name, man in (('chrome', chrome), ('whale', whale)):
+    d = os.path.join(DIST, name)
+    shutil.rmtree(d, ignore_errors=True); os.makedirs(os.path.join(d, 'icons'))
+    for f in FILES: shutil.copy(os.path.join(SRC, f), os.path.join(d, f))
+    json.dump(man, open(os.path.join(d, 'manifest.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+    z = os.path.join(DIST, f'design-class-2026-{name}-v{VERSION}.zip')
+    with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as zf:
+        for f in ['manifest.json'] + FILES: zf.write(os.path.join(d, f), f)
+    print(name, z, os.path.getsize(z), 'bytes')
+print('items', n)

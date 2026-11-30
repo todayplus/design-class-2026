@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>디자인 물품분류 검색 2026</title>
+<link rel="stylesheet" href="search.css">
+</head>
+<body>
+<header>
+  <div class="top">
+    <img src="icons/32.png" alt="" width="22" height="22">
+    <b class="ttl" data-home>물품류별 물품목록 2026</b>
+    <span class="sp"></span>
+    <button class="hb" id="bPanel" hidden title="사이드 패널로 열기">▥</button>
+    <button class="hb" id="bTab" title="새 탭에서 크게 보기">⤢</button>
+    <button class="hb" id="bWeb" title="웹앱 열기">↗</button>
+  </div>
+  <div class="qrow">
+    <input id="q" type="search" placeholder="물품 검색식 — 예: 의자*(유아+차량)*!흔들" autocomplete="off" spellcheck="false" aria-describedby="hint">
+  </div>
+  <p id="hint" class="hint" aria-live="polite"></p>
+</header>
+<main id="out"></main>
+<div id="toast" role="status"></div>
+<script src="data.js"></script>
+<script src="query.js"></script>
+<script src="search.js"></script>
+</body>
+</html>
