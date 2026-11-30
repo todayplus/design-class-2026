@@ -89,6 +89,14 @@ main{padding-top:22px}
 .irow .nm{flex:1;min-width:0;font-size:14px}
 .irow .nm small{display:block;color:var(--muted);font-size:11.5px}
 .irow .nm b{font-weight:600}
+.qhelp{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 13px;font-size:12.5px;line-height:1.65;color:var(--muted);margin:-4px 0 12px}
+.qhelp b{color:var(--ink);font-weight:700}.qhelp code{font-family:inherit;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:0 5px;border-radius:4px}
+.qhelp.warn{border-left:3px solid var(--seal);color:var(--seal);font-weight:600}.qhelp.warn b{color:var(--ink)}
+.cdist{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.cdist button{font-family:inherit;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--surface2);color:var(--muted);border:1px solid var(--line);cursor:pointer}
+.cdist button b{color:var(--ink);font-weight:700;margin-left:3px}
+.cdist button.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}.cdist button.on b{color:var(--surface)}
+.more{display:block;width:100%;margin:6px 0 0;padding:11px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--accent);font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
 mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .srow{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 14px;display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .srow .path{font-size:11px;color:var(--accent);font-weight:700;cursor:pointer;white-space:nowrap}
@@ -111,7 +119,7 @@ a{color:var(--accent)}
 <header>
   <div class="hbar">
     <div class="brand" onclick="go('#home')"><div class="lg">류</div><div><b>물품류별 물품목록 2026</b><small>디자인 출원 물품분류 검색</small></div></div>
-    <div class="qwrap"><input id="q" type="search" placeholder="물품 검색 (한글·영문) — 예: 우산, umbrella" autocomplete="off"><div id="acBox" hidden></div></div>
+    <div class="qwrap"><input id="q" type="search" placeholder="물품 검색식 (한글·영문) — 예: 의자*(유아+차량)*!흔들" aria-describedby="qhint" autocomplete="off"><div id="acBox" hidden></div></div>
     <button id="installBtn" hidden title="홈 화면에 설치">설치</button>
     <button id="themeBtn" onclick="cycleTheme()" title="테마 변경">🌙</button>
   </div>
@@ -132,11 +140,11 @@ const $=s=>document.querySelector(s);
 const main=$('#main'), q=$('#q');
 let favs=JSON.parse(localStorage.getItem('dsc26.fav')||'{}');
 let recent=JSON.parse(localStorage.getItem('dsc26.recent')||'[]');
-let view='home', curQ='', openG=new Set();
+let view='home', curQ='', openG=new Set(), sCls=0, sLimit=300;
 
 function saveFav(){localStorage.setItem('dsc26.fav',JSON.stringify(favs))}
 function esc(s){return s.replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
-function hl(s){if(!curQ)return esc(s);const r=new RegExp('('+curQ.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig');return esc(s).replace(new RegExp(r.source,'i'),m=>'<mark>'+m+'</mark>')}
+function hl(s){const re=hlRe();if(!s||!re)return esc(s||'');return s.split(re).map((p,i)=>i%2?'<mark>'+esc(p)+'</mark>':esc(p)).join('')}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800)}
 function go(h){location.hash=h}
 function pushRecent(no){recent=[no,...recent.filter(x=>x!==no)].slice(0,12);localStorage.setItem('dsc26.recent',JSON.stringify(recent))}
@@ -181,6 +189,7 @@ function viewHome(){
     <div class="eyebrow">디자인보호법 시행규칙 별표 4 · 고시 제2025-8호</div>
     <h1>물품류별 물품목록 2026</h1>
     <p>31류 · 222군 · 9,031물품 · 2026. 1. 1. 시행 · 키워드로 물품의 류·군을 바로 찾아보세요</p>
+    <p style="margin-top:4px">검색창에 <b style="color:var(--ink)">검색식</b>도 쓸 수 있습니다 — <code style="font-family:inherit;font-weight:700;color:var(--accent)">+</code> 또는 · <code style="font-family:inherit;font-weight:700;color:var(--accent)">*</code> 그리고 · <code style="font-family:inherit;font-weight:700;color:var(--accent)">!</code> 제외 · <code style="font-family:inherit;font-weight:700;color:var(--accent)">( )</code> 묶기 · <code style="font-family:inherit;font-weight:700;color:var(--accent)">"…"</code> 구절. 예) <a href="#" onclick="event.preventDefault();q.value='의자*(유아+차량)*!흔들';q.dispatchEvent(new Event('input'));acHide()">의자*(유아+차량)*!흔들</a></p>
     <div class="chips"><span class="chip exam">★ 일부심사 등록출원 대상 ${examN}개 류</span><span class="chip">로카르노 분류 제15판 반영</span></div>
   </div>
   <h2 class="sec">물품류 (제1류 ~ 제31류)</h2>
@@ -244,13 +253,79 @@ function viewRecent(){
   if(!recent.length)return `<div class="empty"><div class="big">🕘</div>최근에 본 류이 여기에 표시됩니다.</div>`;
   return `<h2 class="sec">최근 본 류</h2><div class="grid">${recent.filter(n=>byCls[n]).map(n=>classCard(byCls[n])).join('')}</div>`;
 }
+/* ---- 검색식 ----
+   +  또는(OR)    *  그리고(AND)    !  제외(NOT)    ( ) 묶기    "…" 구절    띄어쓰기 = 그리고
+   영문 대문자 AND·OR·NOT 도 같은 뜻. 계산 순서는 ! → * → + (특허 검색식과 같음).
+   대상: 물품명(한글)·영문명·군 범위. 띄어쓰기·대소문자 무시.
+   입력 중인 식(끝에 남은 연산자, 안 닫은 괄호·따옴표)은 고쳐 읽고 안내만 띄웁니다. */
+const QSEP=/[\s+*!()"“”]/;
+function lexQ(src,W){
+ const T=[];let i=0;const n=src.length;
+ while(i<n){const c=src[i];
+  if(/\s/.test(c)){i++;continue}
+  if("+*!()".includes(c)){T.push({t:c});i++;continue}
+  if('"“”'.includes(c)){let j=i+1;while(j<n&&!'"“”'.includes(src[j]))j++;
+   if(j>=n)W.push("따옴표가 닫히지 않아 끝까지 한 구절로 찾습니다");
+   const w=src.slice(i+1,j).trim();if(w)T.push({t:"w",w});i=j+1;continue}
+  let j=i;while(j<n&&!QSEP.test(src[j]))j++;
+  const w=src.slice(i,j);
+  T.push(w==="AND"?{t:"*"}:w==="OR"?{t:"+"}:w==="NOT"?{t:"!"}:{t:"w",w});i=j;
+ }
+ return T;
+}
+function parseQ(src){
+ const W=[],T=lexQ(src,W);let k=0;
+ const eat=t=>T[k]&&T[k].t===t?(k++,true):false;
+ const AND=(a,b)=>a&&b?{and:[a,b]}:a||b,OR=(a,b)=>a&&b?{or:[a,b]}:a||b;
+ function prim(){const x=T[k];if(!x)return null;
+  if(x.t==="w"){k++;const w=x.w.toLowerCase();return {w,ns:w.replace(/\s+/g,""),o:x.w}}
+  if(x.t==="("){k++;const e=or();if(!eat(")"))W.push("닫는 괄호 ')'가 없어 식 끝에서 닫았습니다");return e}
+  return null}
+ function not(){if(eat("!")){const e=not();return e?{not:e}:null}return prim()}
+ function and(){let l=not();for(;;){const x=T[k];if(!x||x.t==="+"||x.t===")")return l;eat("*");l=AND(l,not())}}
+ function or(){let l=and();while(eat("+"))l=OR(l,and());return l}
+ let e=or();
+ while(k<T.length){k++;W.push("여는 괄호 없는 ')'는 빼고 찾습니다");e=AND(e,or())}
+ return {e,W,ops:T.some(x=>x.t!=="w")||T.length>1};
+}
+const evalQ=(e,h)=>e.w!==undefined?h.includes(e.ns):e.not?!evalQ(e.not,h)
+ :e.and?evalQ(e.and[0],h)&&evalQ(e.and[1],h):evalQ(e.or[0],h)||evalQ(e.or[1],h);
+/* 사람이 읽는 해석 — (유아 OR 차량) AND NOT 흔들 */
+function showQ(e,p){p=p||0;
+ if(e.w!==undefined)return QSEP.test(e.o)||/^(AND|OR|NOT)$/.test(e.o)?`"${e.o}"`:e.o;
+ if(e.not)return "NOT "+showQ(e.not,3);
+ const [op,lv,a]=e.and?[" AND ",2,e.and]:[" OR ",1,e.or];
+ const t=showQ(a[0],lv)+op+showQ(a[1],lv);return p>lv?`(${t})`:t}
+/* 강조할 낱말: NOT 아래에 있지 않은 것만 */
+function posTerms(e,neg,out){if(!e)return out;
+ if(e.w!==undefined){if(!neg&&e.ns)out.push(e.ns);return out}
+ if(e.not)return posTerms(e.not,!neg,out);
+ (e.and||e.or).forEach(x=>posTerms(x,neg,out));return out}
+let QC={src:null};
+function qExpr(){const src=curQ;if(QC.src!==src){QC={src,...(src?parseQ(src):{e:null,W:[],ops:false})};
+ const t=[...new Set(posTerms(QC.e,false,[]))].sort((a,b)=>b.length-a.length);
+ QC.re=t.length?new RegExp('('+t.map(w=>[...w].map(ch=>ch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s*')).join('|')+')','gi'):null}
+ return QC}
+function hlRe(){return curQ?qExpr().re:null}
+const QHELP='검색식: <code>+</code> 또는 · <code>*</code> 그리고 · <code>!</code> 제외 · <code>( )</code> 묶기 · <code>"…"</code> 구절 · 띄어쓰기는 그리고 (AND·OR·NOT 도 가능)<br>예) <code>의자*(유아+차량)*!흔들</code> · <code>(우산+양산)</code> · <code>umbrella+parasol</code>';
+function qHint(Q){
+ const read=Q.e&&Q.ops?'해석: <b>'+esc(showQ(Q.e))+'</b>':'';
+ if(Q.W.length)return `<p class="qhelp warn" id="qhint" aria-live="polite">${esc([...new Set(Q.W)].join(' · '))}${read?' · '+read:''}</p>`;
+ return `<p class="qhelp" id="qhint" aria-live="polite">${read||QHELP}</p>`}
 function viewSearch(){
-  const r=[];const qx=curQ.toLowerCase();
-  outer:for(const c of DATA)for(const g of c.groups)for(let i=0;i<g.items.length;i++){const it=g.items[i];
-    if((it.ko&&it.ko.toLowerCase().includes(qx))||(it.en&&it.en.toLowerCase().includes(qx))||(g.range&&g.range.toLowerCase().includes(qx))){
-      r.push([c.no,g.no,it,i]);if(r.length>=300)break outer;}}
-  return `<h2 class="sec">검색 결과 <span style="color:var(--muted);font-weight:500;font-size:13px">‘${esc(curQ)}’ — ${r.length}${r.length>=300?'+':''}건</span></h2>
-  ${r.length?r.map(([c,g,it,i])=>srowFor(c,g,it,i)).join(''):`<div class="empty"><div class="big">🔍</div>‘${esc(curQ)}’ 검색 결과가 없습니다.<br>다른 키워드로 검색해 보세요.</div>`}`;
+  const Q=qExpr();const all=[];
+  if(!Q.e)return `<h2 class="sec">검색식 입력 중</h2>${qHint(Q)}`;
+  for(const d of IDX)if(evalQ(Q.e,d.h))all.push(d);
+  const dist={};all.forEach(d=>dist[d.c]=(dist[d.c]||0)+1);
+  if(sCls&&!dist[sCls])sCls=0;
+  const r=sCls?all.filter(d=>d.c===sCls):all;
+  const cls=Object.keys(dist).map(Number).sort((a,b)=>a-b);
+  return `<h2 class="sec">검색 결과 <span style="color:var(--muted);font-weight:500;font-size:13px">‘${esc(curQ)}’ — ${all.length.toLocaleString()}건${sCls?` 중 제${sCls}류 ${r.length.toLocaleString()}건`:''}</span></h2>
+  ${qHint(Q)}
+  ${cls.length>1?`<div class="cdist"><button class="${sCls?'':'on'}" onclick="sCls=0;sLimit=300;render()">전체<b>${all.length}</b></button>${cls.map(c=>`<button class="${sCls===c?'on':''}" onclick="sCls=${c};sLimit=300;render()" title="${esc(byCls[c].name)}">제${c}류<b>${dist[c]}</b></button>`).join('')}</div>`:''}
+  ${r.length?r.slice(0,sLimit).map(d=>srowFor(d.c,d.g,DATA[d.c-1].groups[d.gi].items[d.i],d.i)).join('')
+    +(r.length>sLimit?`<button class="more" onclick="sLimit+=300;render()">더 보기 (${(r.length-sLimit).toLocaleString()}건 남음)</button>`:'')
+   :`<div class="empty"><div class="big">🔍</div>‘${esc(curQ)}’ 검색 결과가 없습니다.<br>다른 키워드나 검색식으로 찾아 보세요.</div>`}`;
 }
 function render(){
   tabsOn(view);
@@ -270,13 +345,14 @@ function route(){
 addEventListener('hashchange',route);
 /* ---- autocomplete ---- */
 const IDX=[];
-DATA.forEach(c=>c.groups.forEach(g=>g.items.forEach((it,i)=>IDX.push({ko:it.ko,en:it.en,c:c.no,g:g.no,i}))));
+DATA.forEach(c=>c.groups.forEach((g,gi)=>g.items.forEach((it,i)=>IDX.push({ko:it.ko,en:it.en,c:c.no,g:g.no,gi,i,
+  h:[it.ko,it.en,g.range].filter(Boolean).join('\u0001').toLowerCase().replace(/\s+/g,'')}))));   // 띄어쓰기 무시
 const acBox=$('#acBox');
 let acSel=-1, acList=[];
 function acHide(){acBox.hidden=true;acSel=-1}
 function acRender(){
   const v=q.value.trim().toLowerCase();
-  if(!v){acHide();return}
+  if(!v||/[+*!()"“”]|\s(and|or|not)\s/i.test(v)){acHide();return}   // 검색식이면 자동완성 끔
   const starts=[],incl=[];
   for(const d of IDX){
     const ko=d.ko.toLowerCase(), en=(d.en||'').toLowerCase();
@@ -301,7 +377,7 @@ function acGo(d){
   },90);
 }
 acBox.addEventListener('mousedown',e=>{const r=e.target.closest('.acrow');if(r){e.preventDefault();acGo(acList[+r.dataset.i])}});
-q.addEventListener('input',()=>{curQ=q.value.trim();view='search';tabsOn('');render();acRender()});
+q.addEventListener('input',()=>{curQ=q.value.trim();sCls=0;sLimit=300;view='search';tabsOn('');render();acRender()});
 q.addEventListener('focus',acRender);
 q.addEventListener('keydown',e=>{
   if(!acBox.hidden){
