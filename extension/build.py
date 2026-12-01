@@ -5,7 +5,7 @@ import json, os, re, shutil, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, DIST = os.path.join(HERE, 'src'), os.path.join(HERE, 'dist')
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 
 # 1) 데이터 — 웹앱과 같은 원본에서
 html = open(os.path.join(HERE, '..', 'index.html'), encoding='utf-8').read()
@@ -37,14 +37,20 @@ chrome['action'] = {'default_popup': 'search.html?mode=popup', 'default_title': 
 chrome['side_panel'] = {'default_path': 'search.html?mode=panel'}
 chrome['commands'] = {'_execute_action': {'suggested_key': {'default': 'Alt+Shift+D'}, 'description': '검색 창 열기'}}
 
-# 웨일: 사이드바 확장앱은 툴바 버튼(action)과 함께 쓸 수 없음 → sidebar_action 만
+# 웨일(기본): 크롬처럼 주소창 옆 확장앱 목록·툴바에 표시되는 팝업형.
+# 웨일은 sidebar_action 이 있으면 사이드바 확장앱으로 취급하므로 이 패키지에는 넣지 않는다.
 whale = dict(BASE)
-whale['sidebar_action'] = {'default_page': 'search.html?mode=panel', 'default_title': '디자인 물품분류 검색',
+whale['action'] = dict(chrome['action'])
+whale['commands'] = dict(chrome['commands'])
+
+# 웨일 사이드바형(선택): 툴바 버튼 대신 사이드바 아이콘으로 연다.
+whale_sidebar = dict(BASE)
+whale_sidebar['sidebar_action'] = {'default_page': 'search.html?mode=panel', 'default_title': '디자인 물품분류 검색',
                            'default_icon': {k: ICONS[k] for k in ('16', '32')}}
 
 os.makedirs(DIST, exist_ok=True)
 FILES = ['search.html', 'search.css', 'search.js', 'query.js', 'bg.js', 'data.js'] + list(ICONS.values())
-for name, man in (('chrome', chrome), ('whale', whale)):
+for name, man in (('chrome', chrome), ('whale', whale), ('whale-sidebar', whale_sidebar)):
     d = os.path.join(DIST, name)
     shutil.rmtree(d, ignore_errors=True); os.makedirs(os.path.join(d, 'icons'))
     for f in FILES: shutil.copy(os.path.join(SRC, f), os.path.join(d, f))
