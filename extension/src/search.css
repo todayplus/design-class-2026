@@ -10,7 +10,8 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg);color:var(--ink)}
 body{font-family:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:13.5px;line-height:1.5}
-html[data-mode=popup] body{width:440px;min-height:420px;max-height:590px}
+/* 팝업 폭: 브라우저 팝업 최대 800px. ↔ 버튼으로 560·720·800 전환(기본 720) */
+html[data-mode=popup] body{width:var(--pw,720px);min-height:420px;max-height:600px}
 html[data-mode=page] body{max-width:820px;margin:0 auto}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6px;border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:7px;margin-bottom:8px}

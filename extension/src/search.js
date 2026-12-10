@@ -139,6 +139,22 @@
     if (t.hasAttribute('data-q')) { setQ(t.getAttribute('data-q')); }
   });
 
+  /* 팝업 폭 — 560 → 720 → 800 (저장) */
+  var WIDTHS = [560, 720, 800], popW = 720;
+  function setW(w, say) {
+    popW = w; document.documentElement.style.setProperty('--pw', w + 'px');
+    $('#bWide').title = '창 폭 바꾸기 (지금 ' + w + 'px)';
+    if (say) toast('창 폭 ' + w + 'px');
+  }
+  if (MODE === 'popup') {
+    $('#bWide').hidden = false;
+    chrome.storage.local.get('popW', function (o) { if (o && WIDTHS.indexOf(o.popW) >= 0) setW(o.popW); });
+    $('#bWide').addEventListener('click', function () {
+      var w = WIDTHS[(WIDTHS.indexOf(popW) + 1) % WIDTHS.length];
+      setW(w, true); chrome.storage.local.set({ popW: w });
+    });
+  }
+
   /* 머리 버튼 */
   if (MODE === 'page') $('#bTab').hidden = true;
   $('#bTab').addEventListener('click', function () {
