@@ -11,8 +11,6 @@
     CUR = ED === 2026 ? DATA26 : DATA;
     IDX = buildIndex(CUR); byCls = {}; CUR.forEach(function (c) { byCls[c.no] = c; });
     document.querySelectorAll('.edsw button').forEach(function (b) { b.classList.toggle('on', +b.dataset.ed === ED); });
-    document.getElementById('edY').textContent = ED;
-    document.title = '디자인 물품분류 검색 ' + ED;
   }
   useEd(2027);
   var STEP = MODE === 'popup' ? 100 : 200;

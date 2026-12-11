@@ -5,7 +5,7 @@ import json, os, re, shutil, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, DIST = os.path.join(HERE, 'src'), os.path.join(HERE, 'dist')
-VERSION = '1.4.1'
+VERSION = '1.4.2'
 
 # 1) 데이터 — 웹앱과 같은 원본에서
 html = open(os.path.join(HERE, '..', 'index.html'), encoding='utf-8').read()

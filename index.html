@@ -128,7 +128,7 @@ a{color:var(--accent)}
 <body>
 <header>
   <div class="hbar">
-    <div class="brand" onclick="go('#home')"><div class="lg">류</div><div><b>물품류별 물품목록 <span id="edY">2027</span></b><small>디자인 출원 물품분류 검색</small></div></div>
+    <div class="brand" onclick="go('#home')"><div class="lg">류</div><div><b>물품류별 물품목록 2027</b><small>디자인 출원 물품분류 검색</small></div></div>
     <div class="qwrap"><input id="q" type="search" placeholder="물품 검색식 (한글·영문) — 예: 의자*(유아+차량)*!흔들" aria-describedby="qhint" autocomplete="off"><div id="acBox" hidden></div></div>
     <div class="edsw" role="group" aria-label="물품목록 판 선택" title="물품목록 판 선택 — 2026판: 2026. 12. 31.까지 출원분 · 2027판: 2027. 1. 1. 이후 출원분"><button data-ed="2027" onclick="setEd(2027)">2027</button><button data-ed="2026" onclick="setEd(2026)">2026</button></div>
     <button id="installBtn" hidden title="홈 화면에 설치">설치</button>
@@ -226,7 +226,7 @@ function viewHome(){
   const examN=DATA.filter(c=>c.exam).length;
   return `<div class="hero">
     <div class="eyebrow">디자인보호법 시행규칙 제38조 · ${ED[ed].notice}</div>
-    <h1>물품류별 물품목록 ${ed}</h1>
+    <h1>물품류별 물품목록 2027${ed===2026?' <span class="edtag" style="font-size:15px;vertical-align:6px">2026판 보는 중</span>':''}</h1>
     ${edNotice()}
     <p>${DATA.length}류 · ${DATA.reduce((s,c)=>s+c.groups.length,0)}군 · ${IDX.length.toLocaleString()}물품 · ${ED[ed].from} 시행(${ED[ed].applies}) · 키워드로 물품의 류·군을 바로 찾아보세요</p>
     <p style="margin-top:4px">검색창에 <b style="color:var(--ink)">검색식</b>도 쓸 수 있습니다 — <code style="font-family:inherit;font-weight:700;color:var(--accent)">+</code> 또는 · <code style="font-family:inherit;font-weight:700;color:var(--accent)">*</code> 그리고 · <code style="font-family:inherit;font-weight:700;color:var(--accent)">!</code> 제외 · <code style="font-family:inherit;font-weight:700;color:var(--accent)">( )</code> 묶기 · <code style="font-family:inherit;font-weight:700;color:var(--accent)">"…"</code> 구절. 예) <a href="#" onclick="event.preventDefault();q.value='의자*(유아+차량)*!흔들';q.dispatchEvent(new Event('input'));acHide()">의자*(유아+차량)*!흔들</a></p>
@@ -469,8 +469,7 @@ async function setEd(y,quiet){
   ed=y; DATA=y===2026?window.DATA26:DATA27; buildIdx(); loadFav(); QC={src:null}; openG=new Set(); sCls=0; sLimit=300;
   try{localStorage.setItem('dsc.ed',String(y))}catch(e){}
   document.querySelectorAll('.edsw button').forEach(b=>b.classList.toggle('on',+b.dataset.ed===y));
-  $('#edY').textContent=y; $('#edSrc').textContent=ED[y].src;
-  document.title='디자인 물품류별 물품목록 '+y;
+  $('#edSrc').textContent=ED[y].src;   // 앱 이름(머리글·탭 제목)은 '2027'로 고정, 보고 있는 판은 판 버튼·안내로 표시
   acHide(); render();
   if(!quiet)toast(y+'판 — '+ED[y].applies);
 }
