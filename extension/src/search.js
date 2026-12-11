@@ -77,7 +77,7 @@
     h += '<h3>물품류 (제1류 ~ 제31류) · ★ 일부심사 대상</h3><div class="grid">' + DATA.map(function (c) {
       return '<button class="cc" data-cls="' + c.no + '"><span class="seal">' + pad2(c.no) + '</span><span>' + esc(c.name) + (c.exam ? ' <span class="ex">★</span>' : '') + '</span></button>';
     }).join('') + '</div>';
-    h += '<footer>출처: 특허청 고시 제2025-8호 「디자인 물품류별 물품목록」(로카르노 분류 제15판, 2026. 1. 1. 시행) · 참조용이며 최종 분류는 특허청 판단에 따릅니다.</footer>';
+    h += '<footer>출처: 지식재산처 고시 제2026-23호 「물품류별 물품목록」(로카르노 분류 제16판, 2027. 1. 1. 시행 · 2027. 1. 1. 이후 출원분부터 적용) · 참조용이며 최종 분류는 지식재산처 판단에 따릅니다.</footer>';
     return h;
   }
 

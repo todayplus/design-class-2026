@@ -5,7 +5,7 @@ import json, os, re, shutil, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, DIST = os.path.join(HERE, 'src'), os.path.join(HERE, 'dist')
-VERSION = '1.2.0'
+VERSION = '1.3.0'
 
 # 1) 데이터 — 웹앱과 같은 원본에서
 html = open(os.path.join(HERE, '..', 'index.html'), encoding='utf-8').read()
@@ -13,16 +13,16 @@ m = re.search(r'^const DATA=(\[.*\]);?\s*$', html, re.M)
 data = json.loads(m.group(1))
 n = sum(len(g['items']) for c in data for g in c['groups'])
 open(os.path.join(SRC, 'data.js'), 'w', encoding='utf-8').write(
-    '/* 특허청 고시 제2025-8호 디자인 물품류별 물품목록(2026) — build.py 가 웹앱 index.html 에서 생성 */\n'
+    '/* 지식재산처 고시 제2026-23호 물품류별 물품목록(2027. 1. 1. 시행) — build.py 가 웹앱 index.html 에서 생성 */\n'
     'var DATA=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
 
 ICONS = {s: f'icons/{s}.png' for s in ('16', '32', '48', '128')}
 BASE = {
     'manifest_version': 3,
-    'name': '디자인 물품분류 검색 2026',
-    'short_name': '물품분류 2026',
+    'name': '디자인 물품분류 검색 2027',
+    'short_name': '물품분류 2027',
     'version': VERSION,
-    'description': '디자인 물품류별 물품목록(2026) 9,031개 물품의 류·군을 검색식(+ * ! 괄호)으로 바로 찾고 류·군을 복사합니다.',
+    'description': f'디자인 물품류별 물품목록(2027) {n:,}개 물품의 류·군을 검색식(+ * ! 괄호)으로 바로 찾고 류·군을 복사합니다.',
     'icons': ICONS,
     'background': {'service_worker': 'bg.js'},
     'omnibox': {'keyword': 'dc'},
