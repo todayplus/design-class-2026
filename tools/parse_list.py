@@ -37,12 +37,13 @@ def segments(row, gap=10):
 
 def complete(s):
     i = s.find('(')
-    return i >= 0 and s.count('(') == s.count(')') and s.rstrip().endswith(')')
+    return i >= 0 and s.count('(') <= s.count(')') and s.rstrip().endswith(')')   # ')'가 하나 더 있는 원문 오타도 완결로 봄
 
 
 def split_item(s):
     """'한글명(English)' → (ko, en). 한글명 안의 [..] 나 (한글..) 는 이름에 남김."""
     s = re.sub(r'\s+', ' ', s).strip()
+    while s.endswith('))') and s.count(')') > s.count('('): s = s[:-1]          # 원문 괄호 하나 더(오타)
     for m in re.finditer(r'\(', s):
         i = m.start(); nxt = s[i + 1:i + 2]
         if nxt and not HG.match(nxt):
@@ -64,7 +65,7 @@ def is_cont(sx):
 
 
 KJOIN = []                 # 한글-한글 줄바꿈 기록 (띄어쓰기 판단용)
-NOSPACE = {('제', '외'), ('인터페이', '스'), ('분', '무기')}   # 낱말 중간 줄바꿈(붙여 씀) — PDF 대조로 확인
+NOSPACE = {('제', '외'), ('인터페이', '스'), ('분', '무기'), ('케이', '프'), ('외', '투'), ('사각모', '자')}   # 낱말 중간 줄바꿈(붙여 씀) — PDF 대조로 확인
 
 
 def join(a, b):
@@ -98,6 +99,11 @@ def main():
             cur = carry; carry = ''
             for col in cols:
                 for sx in col['segs']:
+                    head = re.match(r'^[^()]*[가-힣\]]\s*\(', sx)
+                    if cur and not complete(cur) and head and cur.startswith(head.group()):
+                        cur = sx; continue                                                   # 원문에 같은 줄이 겹쳐 인쇄된 경우
+                    if cur and complete(cur) and is_cont(sx) and sx.rstrip().endswith(']') and cur.endswith(')'):
+                        cur = cur[:-1].rstrip() + ' ' + sx.strip() + ')'; continue          # '…[a b) c]' 괄호 순서 오타
                     if cur and (not complete(cur) or is_cont(sx)):
                         if complete(cur): warns.append(('완결 뒤 이어짐', C['no'], G['no'], cur, sx))
                         cur = join(cur, sx)
@@ -148,7 +154,10 @@ def main():
                 for k, v in nrows.items():
                     line = ' '.join(v)
                     note = (note + ' ' + line) if re.match(r'^[가-하]\.', line) or not note else join(note, line)
-                C['note'] = re.sub(r'^★주\s*:\s*', '', note.strip())
+                note = re.sub(r'★주\s*:\s*', '', note).strip()
+                m2 = re.match(r'^(.*?)\s+(가\.)\s+(.*)$', note)            # '★주 : 가.' 표식이 첫 줄보다 아래 놓인 경우
+                if m2 and not note.startswith('가.') and len(m2.group(1)) < 60: note = '가. ' + m2.group(1) + ' ' + m2.group(3)
+                C['note'] = note
             continue
         hd = re.match(r'^제\s*(\d+)\s*류\s*(.*)$', rows[0]['text'].strip()) if rows[0]['top'] < 90 else None
         if not started: continue
@@ -184,7 +193,7 @@ def main():
                 state = 'items'; continue
             if state in ('range', 'note') and re.match(r'^주\s*:', t):
                 G['note'] = re.sub(r'^주\s*:\s*', '', t); state = 'note'; continue
-            if state in ('range', 'note') and r['x0'] < 150 and re.search(r'[가-힣\]]\s*\([A-Za-z0-9]', t) and not re.match(r'^주\s*:', t):
+            if state == 'range' and r['x0'] < 150 and re.search(r'[가-힣\]]\s*\([A-Za-z0-9]', t) and not re.match(r'^(주\s*:|[가-하]\.)', t):
                 state = 'items'                 # '물품의 명칭' 머리 없이 바로 항목이 오는 경우
             if state == 'range':
                 G['range'] = join(G['range'], t); continue
