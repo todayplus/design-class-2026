@@ -5,16 +5,20 @@ import json, os, re, shutil, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, DIST = os.path.join(HERE, 'src'), os.path.join(HERE, 'dist')
-VERSION = '1.3.0'
+VERSION = '1.4.0'
 
 # 1) 데이터 — 웹앱과 같은 원본에서
 html = open(os.path.join(HERE, '..', 'index.html'), encoding='utf-8').read()
-m = re.search(r'^const DATA=(\[.*\]);?\s*$', html, re.M)
+m = re.search(r'^const DATA27=(\[.*\]);?\s*$', html, re.M)
 data = json.loads(m.group(1))
 n = sum(len(g['items']) for c in data for g in c['groups'])
 open(os.path.join(SRC, 'data.js'), 'w', encoding='utf-8').write(
     '/* 지식재산처 고시 제2026-23호 물품류별 물품목록(2027. 1. 1. 시행) — build.py 가 웹앱 index.html 에서 생성 */\n'
     'var DATA=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
+
+# 2026판(2026. 12. 31.까지 출원분) — 웹앱 data-2026.js 에서
+d26 = open(os.path.join(HERE, '..', 'data-2026.js'), encoding='utf-8').read().replace('window.DATA26=', 'var DATA26=', 1)
+open(os.path.join(SRC, 'data26.js'), 'w', encoding='utf-8').write(d26)
 
 ICONS = {s: f'icons/{s}.png' for s in ('16', '32', '48', '128')}
 BASE = {
@@ -22,7 +26,7 @@ BASE = {
     'name': '디자인 물품분류 검색 2027',
     'short_name': '물품분류 2027',
     'version': VERSION,
-    'description': f'디자인 물품류별 물품목록(2027) {n:,}개 물품의 류·군을 검색식(+ * ! 괄호)으로 바로 찾고 류·군을 복사합니다.',
+    'description': f'디자인 물품류별 물품목록 2027판({n:,}개)·2026판 물품의 류·군을 검색식(+ * ! 괄호)으로 바로 찾고 류·군을 복사합니다.',
     'icons': ICONS,
     'background': {'service_worker': 'bg.js'},
     'omnibox': {'keyword': 'dc'},
@@ -49,7 +53,7 @@ whale_sidebar['sidebar_action'] = {'default_page': 'search.html?mode=panel', 'de
                            'default_icon': {k: ICONS[k] for k in ('16', '32')}}
 
 os.makedirs(DIST, exist_ok=True)
-FILES = ['search.html', 'search.css', 'search.js', 'query.js', 'bg.js', 'data.js'] + list(ICONS.values())
+FILES = ['search.html', 'search.css', 'search.js', 'query.js', 'bg.js', 'data.js', 'data26.js'] + list(ICONS.values())
 for name, man in (('chrome', chrome), ('whale', whale), ('whale-sidebar', whale_sidebar)):
     d = os.path.join(DIST, name)
     shutil.rmtree(d, ignore_errors=True); os.makedirs(os.path.join(d, 'icons'))

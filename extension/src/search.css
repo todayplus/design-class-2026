@@ -21,6 +21,12 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6p
 .hb:hover{color:var(--accent);border-color:var(--accent)}
 #q{width:100%;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 11px;font-size:14px;outline:none;font-family:inherit}
 #q:focus{border-color:var(--accent)}
+.edsw{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.edsw button{border:none;background:var(--surface);color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:700;padding:0 8px;height:28px;cursor:pointer}
+.edsw button+button{border-left:1px solid var(--line)}
+.edsw button.on{background:var(--accent);color:var(--surface)}
+.ednote{font-size:12px;line-height:1.55;border-left:3px solid var(--seal);background:var(--surface);border-radius:6px;padding:6px 9px;margin-bottom:10px}
+.ednote button{font-family:inherit;font-size:11.5px;font-weight:700;color:var(--accent);background:none;border:1px solid var(--accent);border-radius:6px;padding:0 6px;margin-left:5px;cursor:pointer}
 .hint{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.55}
 .hint b{color:var(--ink)}.hint code{font-family:inherit;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:0 4px;border-radius:4px}
 .hint.warn{color:var(--seal);font-weight:600}

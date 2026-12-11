@@ -1,6 +1,8 @@
 /* 백그라운드 — 주소창 키워드 검색(dc), 선택 글자 우클릭 검색, 크롬 사이드 패널 연결 */
-importScripts('data.js', 'query.js');
-var IDX = buildIndex(DATA);
+importScripts('data.js', 'data26.js', 'query.js');
+var IDXS = { 2027: buildIndex(DATA), 2026: buildIndex(DATA26) }, ED = 2027;
+chrome.storage.local.get('ed', function (o) { ED = o && o.ed === 2026 ? 2026 : 2027; });
+chrome.storage.onChanged.addListener(function (ch, area) { if (area === 'local' && ch.ed) ED = ch.ed.newValue === 2026 ? 2026 : 2027; });
 var IS_WHALE = typeof whale !== 'undefined' && !!(whale.sidebarAction);
 
 function xml(s) { return String(s).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[m]; }); }
@@ -33,9 +35,9 @@ chrome.omnibox.setDefaultSuggestion({ description: '디자인 물품분류 검�
 chrome.omnibox.onInputChanged.addListener(function (text, suggest) {
   var t = text.trim();
   if (!t) { chrome.omnibox.setDefaultSuggestion({ description: '디자인 물품분류 검색식 입력 — 예: 의자*(유아+차량)*!흔들' }); suggest([]); return; }
-  var R = searchIdx(IDX, t), r = rankResults(R.r, t);
+  var R = searchIdx(IDXS[ED], t), r = rankResults(R.r, t);
   chrome.omnibox.setDefaultSuggestion({
-    description: '<match>' + xml(t) + '</match> — ' + (R.Q.e ? r.length.toLocaleString() + '건' : '검색어 없음') + ' <dim>(Enter: 결과 전체 보기)</dim>'
+    description: '<match>' + xml(t) + '</match> — ' + ED + '판 ' + (R.Q.e ? r.length.toLocaleString() + '건' : '검색어 없음') + ' <dim>(Enter: 결과 전체 보기)</dim>'
   });
   suggest(r.slice(0, 8).map(function (d) {
     return {
@@ -46,7 +48,7 @@ chrome.omnibox.onInputChanged.addListener(function (text, suggest) {
 });
 chrome.omnibox.onInputEntered.addListener(function (text, disposition) {
   var m = /\[제(\d+)류-(\d+)군\]\s*$/.exec(text);
-  var url = m ? webLink(+m[1], m[2]) : pageUrl(text.trim());
+  var url = m ? webLink(+m[1], m[2], ED) : pageUrl(text.trim());
   if (disposition === 'currentTab') chrome.tabs.update({ url: url });
   else chrome.tabs.create({ url: url, active: disposition !== 'newBackgroundTab' });
 });

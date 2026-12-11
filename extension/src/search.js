@@ -5,8 +5,16 @@
   var P = new URLSearchParams(location.search);
   var MODE = P.get('mode') || 'page';
   document.documentElement.dataset.mode = MODE;
-  var IDX = buildIndex(DATA);
-  var byCls = {}; DATA.forEach(function (c) { byCls[c.no] = c; });
+  var ED = 2027, CUR = DATA, IDX = [], byCls = {};
+  function useEd(y) {
+    ED = y === 2026 && typeof DATA26 !== 'undefined' ? 2026 : 2027;
+    CUR = ED === 2026 ? DATA26 : DATA;
+    IDX = buildIndex(CUR); byCls = {}; CUR.forEach(function (c) { byCls[c.no] = c; });
+    document.querySelectorAll('.edsw button').forEach(function (b) { b.classList.toggle('on', +b.dataset.ed === ED); });
+    document.getElementById('edY').textContent = ED;
+    document.title = '디자인 물품분류 검색 ' + ED;
+  }
+  useEd(2027);
   var STEP = MODE === 'popup' ? 100 : 200;
   var S = { q: P.get('q') || '', cls: 0, lim: STEP, view: 0 };
   var recent = [];
@@ -46,7 +54,7 @@
       '<div class="acts">' +
       '<button class="ib cg" data-copy="' + esc(cg) + '" title="류·군 복사 (' + esc(cg) + ')">' + d.c + '-' + d.g + '</button>' +
       '<button class="ib" data-copy="' + esc(d.ko) + '" title="물품명 복사">⧉</button>' +
-      '<button class="ib" data-open="' + esc(webLink(d.c, d.g)) + '" title="웹앱에서 이 군 보기">↗</button>' +
+      '<button class="ib" data-open="' + esc(webLink(d.c, d.g, ED)) + '" title="웹앱에서 이 군 보기">↗</button>' +
       '</div></div>';
   }
 
@@ -59,7 +67,7 @@
     if (S.cls && !dist[S.cls]) S.cls = 0;
     var r = S.cls ? all.filter(function (d) { return d.c === S.cls; }) : all;
     var cls = Object.keys(dist).map(Number).sort(function (a, b) { return a - b; });
-    var h = '<div class="meta"><b>' + all.length.toLocaleString() + '건</b>' + (S.cls ? '<span>· 제' + S.cls + '류 ' + r.length + '건</span>' : '') + '</div>';
+    var h = '<div class="meta"><b>' + all.length.toLocaleString() + '건</b><span>· ' + ED + '판</span>' + (S.cls ? '<span>· 제' + S.cls + '류 ' + r.length + '건</span>' : '') + '</div>';
     if (cls.length > 1) {
       h += '<div class="chips"><button class="chip' + (S.cls ? '' : ' on') + '" data-fcls="0">전체<b>' + all.length + '</b></button>' +
         cls.map(function (c) { return '<button class="chip' + (S.cls === c ? ' on' : '') + '" data-fcls="' + c + '" title="' + esc(byCls[c].name) + '">제' + c + '류<b>' + dist[c] + '</b></button>'; }).join('') + '</div>';
@@ -70,14 +78,20 @@
     return h;
   }
 
+  function edNote() {
+    var pre = new Date() < new Date(2027, 0, 1);
+    if (ED === 2027 && pre) return '<div class="ednote">2027판은 <b>2027. 1. 1. 이후 출원분</b>부터 적용됩니다. 2026. 12. 31.까지 출원하는 건은 2026판을 보세요.<button data-ed="2026">2026판 보기</button></div>';
+    if (ED === 2026) return '<div class="ednote">2026판 — <b>2026. 12. 31.까지 출원분</b>에 적용됩니다. 2027. 1. 1. 이후 출원분은 2027판을 보세요.<button data-ed="2027">2027판 보기</button></div>';
+    return '';
+  }
   function viewHome() {
     setHint(null);
-    var h = '';
+    var h = edNote();
     if (recent.length) h += '<h3>최근 검색</h3><div class="recent">' + recent.map(function (r) { return '<button class="chip" data-q="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>';
-    h += '<h3>물품류 (제1류 ~ 제31류) · ★ 일부심사 대상</h3><div class="grid">' + DATA.map(function (c) {
+    h += '<h3>' + ED + '판 물품류 (제1류 ~ 제31류) · ★ 일부심사 대상</h3><div class="grid">' + CUR.map(function (c) {
       return '<button class="cc" data-cls="' + c.no + '"><span class="seal">' + pad2(c.no) + '</span><span>' + esc(c.name) + (c.exam ? ' <span class="ex">★</span>' : '') + '</span></button>';
     }).join('') + '</div>';
-    h += '<footer>출처: 지식재산처 고시 제2026-23호 「물품류별 물품목록」(로카르노 분류 제16판, 2027. 1. 1. 시행 · 2027. 1. 1. 이후 출원분부터 적용) · 참조용이며 최종 분류는 지식재산처 판단에 따릅니다.</footer>';
+    h += '<footer>출처: ' + EDS[ED].notice + ' 「물품류별 물품목록」(로카르노 분류 ' + EDS[ED].locarno + ', ' + EDS[ED].from + ' 시행 · ' + EDS[ED].applies + ') · 참조용이며 최종 분류는 지식재산처 판단에 따릅니다.</footer>';
     return h;
   }
 
@@ -128,8 +142,9 @@
   });
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-copy],[data-open],[data-fcls],[data-more],[data-cls],[data-home],[data-q]');
+    var t = e.target.closest('[data-copy],[data-open],[data-fcls],[data-more],[data-cls],[data-home],[data-q],[data-ed]');
     if (!t) return;
+    if (t.hasAttribute('data-ed')) { setEd(+t.getAttribute('data-ed'), true); return; }
     if (t.hasAttribute('data-copy')) { e.preventDefault(); e.stopPropagation(); copy(t.getAttribute('data-copy')); return; }
     if (t.hasAttribute('data-open')) { openUrl(t.getAttribute('data-open')); return; }
     if (t.hasAttribute('data-fcls')) { S.cls = +t.getAttribute('data-fcls'); S.lim = STEP; render(); return; }
@@ -160,7 +175,7 @@
   $('#bTab').addEventListener('click', function () {
     openUrl(chrome.runtime.getURL('search.html?mode=page' + (S.q ? '&q=' + encodeURIComponent(S.q) : '')));
   });
-  $('#bWeb').addEventListener('click', function () { openUrl(S.view ? webLink(S.view) : WEBAPP); });
+  $('#bWeb').addEventListener('click', function () { openUrl(webLink(S.view || 0, null, ED)); });
   if (HAS_PANEL) {
     $('#bPanel').hidden = false;
     chrome.windows.getCurrent(function (w) { winId = w && w.id; });
@@ -184,9 +199,24 @@
     chrome.storage.onChanged.addListener(function (ch, area) { if (area === 'session' && ch.pendingQ) takePending(ch.pendingQ.newValue); });
   }
 
-  chrome.storage.local.get('recent', function (o) {
+  /* 판 전환 — 2026판 데이터(data26.js)는 처음 고를 때 불러옴. 고른 판은 주소창 검색(dc)과 함께 씀 */
+  function loadData26(cb) {
+    if (typeof DATA26 !== 'undefined') return cb();
+    var t = document.createElement('script'); t.src = 'data26.js'; t.onload = cb;
+    t.onerror = function () { toast('2026판을 불러오지 못했습니다'); }; document.head.appendChild(t);
+  }
+  function setEd(y, save) {
+    function go() {
+      useEd(y); S.cls = 0; S.lim = STEP;
+      if (S.view && !byCls[S.view]) S.view = 0;
+      render();
+      if (save) { chrome.storage.local.set({ ed: ED }); toast(ED + '판 — ' + EDS[ED].applies); }
+    }
+    if (y === 2026) loadData26(go); else go();
+  }
+  chrome.storage.local.get(['recent', 'ed'], function (o) {
     recent = (o && o.recent) || [];
-    if (!S.q) render();
+    if (o && o.ed === 2026) setEd(2026, false); else if (!S.q) render();
   });
   q.value = S.q;
   render();

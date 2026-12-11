@@ -120,5 +120,11 @@ function rankResults(r, src) {
     .map(function (x) { return x[2]; });
 }
 
-function webLink(c, g) { return WEBAPP + '#c/' + c + (g ? '/g/' + g : ''); }
+function webLink(c, g, ed) { return WEBAPP + (ed === 2026 ? '?ed=2026' : '') + (c ? '#c/' + c + (g ? '/g/' + g : '') : ''); }
+
+/* 판(edition) — 2027판: data.js(DATA), 2026판: data26.js(DATA26) */
+var EDS = {
+  2027: { notice: '지식재산처 고시 제2026-23호', locarno: '제16판', from: '2027. 1. 1.', applies: '2027. 1. 1. 이후 출원분' },
+  2026: { notice: '특허청(현 지식재산처) 고시 제2025-8호', locarno: '제15판', from: '2026. 1. 1.', applies: '2026. 12. 31.까지 출원분' }
+};
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
