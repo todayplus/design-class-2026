@@ -62,5 +62,7 @@ for name, man in (('chrome', chrome), ('whale', whale), ('whale-sidebar', whale_
     z = os.path.join(DIST, f'design-class-2026-{name}-v{VERSION}.zip')
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as zf:
         for f in ['manifest.json'] + FILES: zf.write(os.path.join(d, f), f)
+    # 홈페이지(todayplus.github.io)는 버전 번호가 없는 고정 이름 zip을 내려받게 한다 — 버전을 올려도 링크가 끊기지 않음
+    shutil.copyfile(z, os.path.join(DIST, f'design-class-2026-{name}.zip'))
     print(name, z, os.path.getsize(z), 'bytes')
 print('items', n)

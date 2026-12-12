@@ -30,6 +30,7 @@
 
 ## 빌드
 `src/` 를 고친 뒤 `python3 build.py` → 웹앱 `index.html` 의 DATA 로 `src/data.js` 를 만들고 `dist/` 에 두 zip 을 만든다. 물품목록이 바뀌면 웹앱만 고치고 다시 빌드하면 된다. 버전은 `build.py` 의 `VERSION`.
+빌드하면 버전 이름 zip(`…-v1.4.2.zip`)과 함께 **고정 이름 zip**(`design-class-2026-chrome.zip` · `-whale.zip` · `-whale-sidebar.zip`)도 만든다. 홈페이지(https://todayplus.github.io/extensions.html)는 고정 이름으로 내려받게 하므로 버전을 올려도 링크가 끊기지 않는다(두 파일 모두 커밋).
 
 ## 변경 내역
 - **2026-11-30 v1.0.0** — 첫 버전(검색식, 류·군 복사, 류 목록, 최근 검색, 주소창 `dc`, 우클릭 검색, 크롬 사이드 패널·웨일 사이드바).
